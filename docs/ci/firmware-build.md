@@ -45,9 +45,9 @@ If expected firmware files are absent, inspect the artifact upload log and proje
 
 | Setting | Current value |
 | --- | --- |
-| Inputs | None |
+| Inputs | `gcc-release` (optional, default `latest`) |
 | Runner | `ubuntu-latest` |
-| Toolchain | ARM GCC action with `release: latest` |
+| Toolchain | ARM GCC action with `release: <gcc-release>`; a caller can pin a version such as `15.3.Rel1` |
 | Configuration | CMake and Ninja, `Release`, `build/` |
 | Toolchain file in caller | `cmake/gcc-arm-none-eabi.cmake` |
 | Firmware version | `github.ref_name` |
