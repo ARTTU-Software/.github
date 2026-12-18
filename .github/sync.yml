@@ -54,7 +54,6 @@ group:
       ARTTU-Software/ECU@dev
       ARTTU-Software/Dashboard@dev
       ARTTU-Software/Telemetry@dev-rev-b
-      ARTTU-Software/LVSOC-26@dev
       ARTTU-Software/Galvanic-Isolator@dev
       ARTTU-Software/common@dev
       ARTTU-Software/utilities@main
