@@ -135,7 +135,10 @@ class SetupTests(Fixture):
                  else [ROOT/'.github/workflows/agent-harness-check.yml'])
         for path in paths:
             for ref in re.findall(r'uses:\s*([^\s#]+)',path.read_text()):
-                if path.name == 'renode.yml' and ref == 'ARTTU-Software/.github/.github/workflows/renode-test.yml@main':
+                if (path.name, ref) in {
+                    ('renode.yml', 'ARTTU-Software/.github/.github/workflows/renode-test.yml@main'),
+                    ('release.yml', 'ARTTU-Software/.github/.github/workflows/create-release.yml@main'),
+                }:
                     continue  # Shared workflow distribution follows main, like the Ceedling caller.
                 self.assertRegex(ref,r'^[\w.-]+/[\w./-]+@[0-9a-f]{40}$',str(path))
 
@@ -182,6 +185,25 @@ class StopTests(Fixture):
                                          **{key: [outside, str(self.root)]})
                     self.assertEqual(response['decision'], 'block')
                     self.assertIn('generated', response['reason'].lower())
+
+    def test_multiroot_prefers_hook_owner_repo(self):
+        shutil.copytree(HOOKS, self.root / '.agents/hooks', ignore=shutil.ignore_patterns('__pycache__'))
+        self.run_git('add', '.')
+        self.run_git('commit', '-qm', 'Add harness')
+        with tempfile.TemporaryDirectory(prefix='arttu other-git ') as other:
+            other_path = type(self.root)(other)
+            (other_path / 'Core/Src').mkdir(parents=True)
+            (other_path / 'Core/Src/main.c').write_text(SOURCE)
+            for args in [('init', '-q'), ('config', 'user.email', 'fixture@example.invalid'),
+                         ('config', 'user.name', 'Fixture'), ('add', '.'), ('commit', '-qm', 'init')]:
+                self.run_git('-C', other, *args)
+            (other_path / 'Core/Src/main.c').unlink()
+            payload = {'workspacePaths': [other, str(self.root)], 'conversationId': 'multi', 'executionNum': 1}
+            result = subprocess.run([sys.executable, str(self.root / '.agents/hooks/stop_gate.py'),
+                                     '--vendor', 'antigravity'],
+                                    input=json.dumps(payload), text=True, capture_output=True, cwd=other, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)['decision'], 'allow')
 
     def test_failure_requests_one_repair_then_reports_limitation(self):
         self.main.write_text(SOURCE.replace('int generated = 0;','int generated = 1;'))

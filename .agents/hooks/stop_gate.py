@@ -34,17 +34,20 @@ def main():
     try:
         payload = json.load(sys.stdin)
         _, _, _, cwd = normalize(payload, options.vendor)
-        top = git(cwd, 'rev-parse', '--show-toplevel', check=False)
-        if top.returncode != 0:
-            roots = payload.get('workspacePaths', payload.get('workspace_roots', []))
-            for candidate in roots:
-                candidate_top = git(candidate, 'rev-parse', '--show-toplevel', check=False)
-                if candidate_top.returncode == 0:
-                    top = candidate_top
+        hook_repo = Path(__file__).resolve().parents[2]
+        roots = payload.get('workspacePaths', payload.get('workspace_roots', []))
+        top, root = None, None
+        for candidate in (cwd, *(Path(item) for item in roots)):
+            candidate_top = git(candidate, 'rev-parse', '--show-toplevel', check=False)
+            if candidate_top.returncode == 0:
+                resolved = Path(candidate_top.stdout.decode('utf-8', errors='replace').strip()).resolve()
+                if resolved == hook_repo:
+                    top, root = candidate_top, resolved
                     break
-        if top.returncode != 0:
+                if top is None:
+                    top, root = candidate_top, resolved
+        if top is None:
             return emit(options.vendor, True, stop=True)
-        root = Path(top.stdout.decode().strip())
         if any(not Path(path).is_absolute() for path in options.allow_protected):
             raise ValueError('Protected-file hook exceptions need exact absolute paths.')
         approved = {str(Path(path).resolve()) for path in options.allow_protected}
