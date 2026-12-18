@@ -33,8 +33,8 @@ def changed_plans(root, base='HEAD'):
         if path.is_symlink():
             raise PolicyError(f'Source symlink needs manual review: {relative}.')
         previous = git(root, 'show', f'{base}:{relative}', check=False)
-        before = previous.stdout.decode('utf-8-sig').replace('\r\n', '\n') if previous.returncode == 0 else ''
-        after = path.read_text(encoding='utf-8-sig') if path.exists() else None
+        before = previous.stdout.decode('utf-8-sig', errors='replace').replace('\r\n', '\n') if previous.returncode == 0 else ''
+        after = path.read_text(encoding='utf-8-sig', errors='replace') if path.exists() else None
         plans.append((path, before, after))
     return plans
 

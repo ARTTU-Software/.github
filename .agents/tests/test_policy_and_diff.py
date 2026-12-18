@@ -107,6 +107,15 @@ class GitDiffTests(Fixture):
         with self.assertRaises(PolicyError):
             verify_policy(self.root, base)
 
+    def test_non_utf8_source_bytes_do_not_crash_policy_or_edit_plan(self):
+        legacy = self.app.parent / 'legacy.c'
+        legacy.write_bytes(b'/* range 1\x9610 */\nvoid legacy(void) {}\n')
+        self.run_git('add', str(legacy.relative_to(self.root).as_posix()))
+        self.run_git('commit', '-qm', 'Legacy cp1252 comment')
+        legacy.write_bytes(b'/* range 1\x9620 */\nvoid legacy(void) { return; }\n')
+        self.assertEqual(len(verify_policy(self.root)), 1)
+        check_tool('Edit', {'file_path': str(legacy), 'old_string': 'return;', 'new_string': '/* ok */'}, self.root)
+
 
 class VerificationCacheTests(Fixture):
     def test_non_c_fixtures_invalidate_but_runtime_state_does_not(self):

@@ -12,7 +12,7 @@ def resolve_path(raw, root):
 
 def read_source(path):
     if path.exists():
-        return path.read_text(encoding='utf-8-sig')
+        return path.read_text(encoding='utf-8-sig', errors='replace')
     return ''
 
 
