@@ -1,0 +1,4 @@
+interface:
+  display_name: "Renode Scenario Injection"
+  short_description: "Author .resc scenarios and inject CAN/UART/ADC/SPI signals"
+  default_prompt: "Use $renode-scenario-injection to author interactive Renode .resc scenarios, inject CAN/UART/ADC/GPIO/SPI messages, and inspect live CAN or Wireshark traffic."

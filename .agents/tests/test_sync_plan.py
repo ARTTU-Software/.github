@@ -18,6 +18,15 @@ class SyncPlanTests(Fixture):
             self.assertTrue((self.root / path).is_file(), path)
             self.assertEqual((ROOT / path).read_bytes(), (self.root / path).read_bytes())
 
+    def test_renode_scenario_injection_skill_is_exported_with_metadata(self):
+        _, _, mappings = load_plan(ROOT)
+        export_payload(ROOT, self.root, mappings)
+        skill = '.agents/skills/renode-scenario-injection'
+        for relative in ['SKILL.md', 'agents/openai.yaml']:
+            path = skill + '/' + relative
+            self.assertTrue((self.root / path).is_file(), path)
+            self.assertEqual((ROOT / path).read_bytes(), (self.root / path).read_bytes())
+
     def test_exported_runtime_works_without_central_harness_assets(self):
         _, targets, mappings = load_plan(ROOT)
         self.assertIn('ARTTU-Software/BMS-Master@dev', targets)
